@@ -23,7 +23,7 @@ import {
     syncedCrud,
 } from '@legendapp/state/sync-plugins/crud';
 import type { FunctionsResponse } from '@supabase/functions-js';
-import type { PostgrestFilterBuilder, PostgrestQueryBuilder } from '@supabase/postgrest-js';
+// import type { PostgrestFilterBuilder, PostgrestQueryBuilder } from "@supabase/postgrest-js";
 import type { PostgrestError, PostgrestSingleResponse, SupabaseClient } from '@supabase/supabase-js';
 
 // Unused types but maybe useful in the future so keeping them for now
@@ -56,8 +56,8 @@ export type SupabaseViewOf<
 > = DatabaseOf<Client>[SchemaName]['Views'];
 
 export type SupabaseCollectionOf<Client extends SupabaseClient, SchemaName extends SchemaNameOf<Client>> =
-    | keyof SupabaseTableOf<Client, IsUnionOfStrings<SchemaName> extends true ? 'public' : SchemaName>
-    | keyof SupabaseViewOf<Client, IsUnionOfStrings<SchemaName> extends true ? 'public' : SchemaName>;
+    | Extract<keyof SupabaseTableOf<Client, IsUnionOfStrings<SchemaName> extends true ? 'public' : SchemaName>, string>
+    | Extract<keyof SupabaseViewOf<Client, IsUnionOfStrings<SchemaName> extends true ? 'public' : SchemaName>, string>;
 
 export type SupabaseRowOf<
     Client extends SupabaseClient,
@@ -70,10 +70,11 @@ export type SyncedSupabaseConfig<TRemote extends { id: string | number }, TLocal
     'create' | 'update' | 'delete'
 >;
 
-export interface SyncedSupabaseConfiguration extends Omit<
-    SyncedSupabaseConfig<{ id: string | number }, { id: string | number }>,
-    'persist' | keyof SyncedOptions
-> {
+export interface SyncedSupabaseConfiguration
+    extends Omit<
+        SyncedSupabaseConfig<{ id: string | number }, { id: string | number }>,
+        'persist' | keyof SyncedOptions
+    > {
     persist?: SyncedOptionsGlobal;
     enabled?: Observable<boolean>;
     as?: Exclude<CrudAsOption, 'value'>;
@@ -86,16 +87,15 @@ interface SyncedSupabaseProps<
     TOption extends CrudAsOption = 'object',
     TRemote extends SupabaseRowOf<Client, Collection, SchemaName> = SupabaseRowOf<Client, Collection, SchemaName>,
     TLocal = TRemote,
->
-    extends SyncedSupabaseConfig<TRemote, TLocal>, Omit<SyncedCrudPropsMany<TRemote, TRemote, TOption>, 'list'> {
+> extends SyncedSupabaseConfig<TRemote, TLocal>,
+        Omit<SyncedCrudPropsMany<TRemote, TRemote, TOption>, 'list'> {
     supabase?: Client;
     collection: Collection;
     schema?: SchemaName;
     select?: never;
-    filter?: (
-        select: PostgrestFilterBuilder<SupabaseSchemaOf<Client>, TRemote, TRemote[], Collection, []>,
-        params: SyncedGetParams<TRemote>,
-    ) => PostgrestFilterBuilder<SupabaseSchemaOf<Client>, TRemote, TRemote[], Collection, []>;
+    // NOTE: @supabase/postgrest-js has changed its generics a few times across v2 releases.
+    // Keeping this as `any` avoids brittle type coupling while preserving strongly typed row shapes.
+    filter?: (select: any, params: SyncedGetParams<TRemote>) => any;
     actions?: ('create' | 'read' | 'update' | 'delete')[];
     realtime?: boolean | { schema?: string; filter?: string };
     stringifyDates?: boolean;
@@ -121,13 +121,8 @@ interface SyncedSupabasePropsWithSelect<
     TRemote extends SupabaseRowOf<Client, Collection, SchemaName> = SupabaseRowOf<Client, Collection, SchemaName>,
     TLocal = TRemote,
 > extends Omit<SyncedSupabaseProps<Client, Collection, SchemaName, TOption, TRemote, TLocal>, 'select'> {
-    select: (
-        query: PostgrestQueryBuilder<
-            SupabaseSchemaOf<Client>,
-            SupabaseTableOf<Client, SchemaName>[Collection] & SupabaseViewOf<Client, SchemaName>[Collection],
-            Collection
-        >,
-    ) => PostgrestFilterBuilder<SupabaseSchemaOf<Client>, TRemote, TRemote[], Collection, []>;
+    // Kept loose for the same reason as `filter` above.
+    select: (query: any) => any;
 }
 
 let channelNum = 1;
@@ -361,7 +356,10 @@ export function syncedSupabase<
 
     const subscribe = realtime
         ? ({ node, value$, update }: SyncedSubscribeParams<TRemote[]>) => {
-              const { filter, schema } = (isObject(realtime) ? realtime : {}) as { schema?: string; filter?: string };
+              const { filter, schema } = (isObject(realtime) ? realtime : {}) as {
+                  schema?: string;
+                  filter?: string;
+              };
               const channel = client
                   .channel(`LS_${node.key || ''}${channelNum++}`)
                   .on(

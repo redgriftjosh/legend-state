@@ -10,7 +10,7 @@ interface ObservablePrimitiveState {
     toggle: () => void;
 }
 
-const fns: (keyof ObservableBoolean)[] = ['get', 'set', 'peek', 'onChange', 'toggle'];
+const fns: (keyof ObservableBoolean<any>)[] = ['get', 'set', 'peek', 'onChange', 'toggle'];
 
 export function ObservablePrimitiveClass<T>(this: ObservablePrimitive<T> & ObservablePrimitiveState, node: NodeInfo) {
     this._node = node;

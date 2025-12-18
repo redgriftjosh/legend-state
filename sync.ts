@@ -1,4 +1,13 @@
 import type { SyncedOptionsGlobal } from './src/sync/syncTypes';
+
+const __legendStateSyncLogKey = '__legend_state_sync_loaded__';
+const __legendStateGlobal = globalThis as unknown as Record<string, unknown>;
+if (!__legendStateGlobal[__legendStateSyncLogKey]) {
+    __legendStateGlobal[__legendStateSyncLogKey] = true;
+    // Shows up in Metro logs / device logs when the app loads `@legendapp/state/sync`
+    console.log('[legend-state] @legendapp/state/sync loaded');
+}
+
 export { configureObservableSync } from './src/sync/configureObservableSync';
 export * from './src/sync/persistTypes';
 export * from './src/sync/syncHelpers';
