@@ -387,6 +387,12 @@ export function syncedCrud<TRemote extends object, TLocal = TRemote, TAsOption e
     const set =
         createFn || updateFn || deleteFn
             ? async (params: SyncedSetParams<any> & { retryAsCreate?: boolean }) => {
+                  console.log('[legend-state] 🔧 crud.set() CALLED:', {
+                      numChanges: params.changes.length,
+                      changesPaths: params.changes.map((c) => c.pathStr),
+                      value: params.value,
+                  });
+
                   const { value, changes, update, retryAsCreate, node } = params;
                   const creates = new Map<string, TLocal>();
                   const updates = new Map<string, object>();
@@ -636,9 +642,21 @@ export function syncedCrud<TRemote extends object, TLocal = TRemote, TAsOption e
                       }
                   };
 
+                  console.log('[legend-state] 🎯 crud.set() detected operations:', {
+                      creates: creates.size,
+                      updates: updates.size,
+                      deletes: deletes.size,
+                      createIds: Array.from(creates.keys()),
+                      updateIds: Array.from(updates.keys()),
+                  });
+
                   return Promise.all([
                       // Handle creates
                       ...Array.from(creates).map(async ([itemKey, itemValue]) => {
+                          console.log('[legend-state] ➕ crud.set() calling CREATE:', {
+                              itemKey,
+                              itemValue,
+                          });
                           if (waitForSetParam) {
                               await waitForSet(waitForSetParam as any, changes, itemValue, { type: 'create' });
                           }
@@ -661,6 +679,10 @@ export function syncedCrud<TRemote extends object, TLocal = TRemote, TAsOption e
 
                       // Handle updates
                       ...Array.from(updates).map(async ([itemKey, itemValue]) => {
+                          console.log('[legend-state] 🔄 crud.set() calling UPDATE:', {
+                              itemKey,
+                              itemValue,
+                          });
                           const fullValue = updateFullValues.get(itemKey);
                           if (waitForSetParam) {
                               // waitForSet should receive the full value
@@ -671,6 +693,11 @@ export function syncedCrud<TRemote extends object, TLocal = TRemote, TAsOption e
                               fullValue as TLocal,
                               transform?.save,
                           )) as TRemote;
+                          console.log('[legend-state] 🔄 crud.set() UPDATE transformed:', {
+                              itemKey,
+                              changed,
+                              hasKeys: Object.keys(changed).length,
+                          });
                           if (Object.keys(changed).length > 0) {
                               return retrySet(
                                   params,

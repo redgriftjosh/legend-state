@@ -307,9 +307,19 @@ export function syncedSupabase<
             ? updateParam
                 ? wrapSupabaseFn(updateParam, 'update')
                 : async (input: SupabaseRowOf<Client, Collection, SchemaName>, params: SyncedSetParams<TRemote>) => {
+                      console.log('[legend-state] 🔥 SUPABASE UPDATE CALLED:', {
+                          collection,
+                          input,
+                          fieldId: input[fieldId],
+                      });
                       const { onError } = params;
                       const res = await client.from(collection).update(input).eq(fieldId, input[fieldId]).select();
                       const { data, error } = res;
+                      console.log('[legend-state] 🔥 SUPABASE UPDATE RESULT:', {
+                          collection,
+                          data,
+                          error,
+                      });
                       if (data) {
                           const created = data[0];
                           return created;
